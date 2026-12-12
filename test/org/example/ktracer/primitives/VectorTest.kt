@@ -43,7 +43,7 @@ class VectorTest {
     fun `multiply vector`() {
         val vector1 = Vector(1, -2, 3)
 
-        assertEquals(Vector(4, -8, 12), vector1 * 4)
+        assertEquals(Vector(4, -8, 12), vector1 * 4.0)
         assertEquals(Vector(3.5, -7, 10.5), vector1 * 3.5)
         assertEquals(Vector(0.5, -1, 1.5), vector1 * 0.5)
     }
@@ -53,7 +53,7 @@ class VectorTest {
         val vector1 = Vector(1, -2, 3)
         assertEquals(Vector(4, -8, 12), vector1 / 0.25)
         assertEquals(Vector(3.5, -7, 10.5), vector1 / 0.28571428571)
-        assertEquals(Vector(0.5, -1, 1.5), vector1 / 2)
+        assertEquals(Vector(0.5, -1, 1.5), vector1 / 2.0)
     }
 
     @Test

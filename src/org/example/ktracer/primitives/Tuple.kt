@@ -29,8 +29,6 @@ abstract value class Tuple() : Iterable<Double> {
         else -> throw IndexOutOfBoundsException(index)
     }
 
-    fun toDoubleArray() = doubleArrayOf(x, y, z)
-
     fun min() = min(x, min(y, z))
 
     fun max() = max(x, max(y, z))
@@ -45,13 +43,6 @@ abstract value class Tuple() : Iterable<Double> {
     }
 
     override fun hashCode() = Objects.hash(x, y, z, w)
-
-    fun coarseEquals(other: Any?): Boolean {
-        return other is Tuple &&
-                x coarseEquals other.x &&
-                y coarseEquals other.y &&
-                z coarseEquals other.z
-    }
 
     abstract override fun toString(): String
 

@@ -13,9 +13,9 @@ value class Point(override val x: Double = 0.0, override val y: Double = 0.0, ov
 
     operator fun minus(other: Vector): Point = Point(x - other.x, y - other.y, z - other.z)
 
-    operator fun times(other: Number): Point = map(other.toDouble()::times)
+    operator fun times(other: Double): Point = map(other::times)
 
-    operator fun div(other: Number): Point = other.toDouble().let { map { that -> that / it } }
+    operator fun div(other: Double): Point = map { it / other }
 
     operator fun unaryMinus(): Point = map(Double::unaryMinus)
 

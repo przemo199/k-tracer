@@ -22,8 +22,8 @@ open class Sphere(
         val c = (sphereToRayDistance dot sphereToRayDistance) - 1.0
 
         solveQuadratic(a, b, c)?.let {
-            intersections += Intersection(it.first, this)
-            intersections += Intersection(it.second, this)
+            intersections += Intersection(it.min, this)
+            intersections += Intersection(it.max, this)
         }
     }
 

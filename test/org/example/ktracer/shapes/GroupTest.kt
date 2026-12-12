@@ -9,6 +9,7 @@ import kotlin.math.PI
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import org.example.ktracer.composites.Intersections
 
@@ -139,5 +140,20 @@ class GroupTest {
         assertEquals(1, group.children.size)
         assertTrue(sphere1 in group.children.first())
         assertTrue(sphere2 in group.children.first())
+    }
+
+    @Test
+    fun `groups built alike are equal and hash without recursion`() {
+        val first = Group().apply { add(Sphere()) }
+        val second = Group().apply { add(Sphere()) }
+        assertEquals(first, second)
+        assertEquals(first.hashCode(), second.hashCode())
+    }
+
+    @Test
+    fun `alike shapes in differently placed groups differ`() {
+        val first = Group(transformation = Transformations.translation(1, 0, 0)).apply { add(Sphere()) }
+        val second = Group(transformation = Transformations.translation(2, 0, 0)).apply { add(Sphere()) }
+        assertNotEquals(first.children[0], second.children[0])
     }
 }

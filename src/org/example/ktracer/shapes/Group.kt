@@ -29,7 +29,6 @@ class Group(material: Material = Material(), transformation: Transformation = Tr
         }
 
         children.forEach { ray.intersect(it, intersections) }
-
         intersections.sort()
     }
 
@@ -38,7 +37,7 @@ class Group(material: Material = Material(), transformation: Transformation = Tr
     override fun boundingBox(): BoundingBox = BoundingBox(children)
 
     fun partitionChildren(): Pair<List<Shape>, List<Shape>> {
-        val (leftBox, rightBox) = parentSpaceBounds().splitBounds()
+        val [leftBox, rightBox] = parentSpaceBounds().splitBounds()
         val leftGroup = mutableListOf<Shape>()
         val rightGroup = mutableListOf<Shape>()
         children.forEach {

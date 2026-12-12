@@ -58,8 +58,15 @@ fun main(args: Array<String>) {
     val java = Path(System.getProperty("java.home"), "bin", "java").toString()
     val classPath = harnessClasses.toString() + File.pathSeparator + System.getProperty("java.class.path")
     // English locale: JMH writes the CSV with locale-specific decimal separators
-    val command = listOf(java, "-Duser.language=en", "-Duser.country=US", "-cp", classPath, "org.openjdk.jmh.Main") +
-            jmhOptions
+    val command = listOf(
+        java,
+        "--enable-preview",
+        "-Duser.language=en",
+        "-Duser.country=US",
+        "-cp",
+        classPath,
+        "org.openjdk.jmh.Main",
+    ) + jmhOptions
     val exitCode = ProcessBuilder(command).inheritIO().start().waitFor()
     if (exitCode != 0 || !resultFile.exists()) {
         exitProcess(exitCode) // failure, or a mode without results such as -l or -h
@@ -159,7 +166,19 @@ private fun generateHarness(directory: Path): Path {
     val javac = ToolProvider.getSystemJavaCompiler() ?: fail("javac not found: benchmarks must run on a JDK, not a JRE")
     val javaFiles = sources.walk().filter { it.extension == "java" }.map(Path::toString).toList()
     val classPath = bytecode.toString() + File.pathSeparator + System.getProperty("java.class.path")
-    val javacArgs = listOf("-d", classes.toString(), "-cp", classPath, "-proc:none", "-nowarn", "-encoding", "UTF-8")
+    val javacArgs = listOf(
+        "--enable-preview",
+        "--release",
+        Runtime.version().feature().toString(),
+        "-d",
+        classes.toString(),
+        "-cp",
+        classPath,
+        "-proc:none",
+        "-nowarn",
+        "-encoding",
+        "UTF-8",
+    )
     if (javac.run(null, null, null, *(javacArgs + javaFiles).toTypedArray()) != 0) {
         fail("compiling the generated JMH harness failed")
     }

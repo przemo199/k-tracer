@@ -15,6 +15,12 @@ class ConstructiveSolidGeometry(
     material: Material = Material(),
     transformation: Transformation = Transformation.identity(),
 ) : Shape(material, transformation) {
+
+    init {
+        left.parent = this
+        right.parent = this
+    }
+
     enum class Operand {
         UNION,
         INTERSECTION,
@@ -26,7 +32,7 @@ class ConstructiveSolidGeometry(
         var inLeft = false
         var inRight = false
         intersections.forEach {
-            val leftHit = left in it.shape
+            val leftHit = it.shape in left
 
             if (intersectionAllowed(operand, leftHit, inLeft, inRight)) {
                 result += it
@@ -56,7 +62,7 @@ class ConstructiveSolidGeometry(
         intersections += filterIntersections(localIntersections)
     }
 
-    override fun contains(other: Shape): Boolean = left == other || right == other
+    override fun contains(other: Shape): Boolean = other in left || other in right
 
     override fun boundingBox(): BoundingBox = BoundingBox().apply {
         add(left.parentSpaceBounds())
@@ -72,11 +78,12 @@ class ConstructiveSolidGeometry(
         return this === other ||
                 other is ConstructiveSolidGeometry &&
                 super.equals(other) &&
+                operand == other.operand &&
                 left == other.left &&
                 right == other.right
     }
 
-    override fun hashCode(): Int = Objects.hash(super.hashCode(), left, right)
+    override fun hashCode(): Int = Objects.hash(super.hashCode(), operand, left, right)
 
     override fun toString(): String = "ConstructiveSolidGeometry(operand=$operand, left=$left, right=$right)"
 

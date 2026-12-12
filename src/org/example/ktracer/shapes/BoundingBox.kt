@@ -6,6 +6,7 @@ import kotlin.math.max
 import kotlin.math.min
 import org.example.ktracer.MAX
 import org.example.ktracer.MIN
+import org.example.ktracer.checkAxis
 import org.example.ktracer.composites.Ray
 import org.example.ktracer.primitives.Point
 import org.example.ktracer.primitives.Transformation
@@ -76,12 +77,12 @@ class BoundingBox(
     operator fun plusAssign(box: Boxable) = add(box)
 
     internal fun intersects(ray: Ray): Boolean {
-        val [xDistanceMin, xDistanceMax] = Cube.checkAxis(ray.origin.x, ray.direction.x, min.x, max.x)
-        val [yDistanceMin, yDistanceMax] = Cube.checkAxis(ray.origin.y, ray.direction.y, min.y, max.y)
-        val [zDistanceMin, zDistanceMax] = Cube.checkAxis(ray.origin.z, ray.direction.z, min.z, max.z)
+        val distancesX = checkAxis(ray.origin.x, ray.direction.x, min.x, max.x)
+        val distancesY = checkAxis(ray.origin.y, ray.direction.y, min.y, max.y)
+        val distancesZ = checkAxis(ray.origin.z, ray.direction.z, min.z, max.z)
 
-        val distanceMin = max(max(xDistanceMin, yDistanceMin), zDistanceMin)
-        val distanceMax = min(min(xDistanceMax, yDistanceMax), zDistanceMax)
+        val distanceMin = max(max(distancesX.min, distancesY.min), distancesZ.min)
+        val distanceMax = min(min(distancesX.max, distancesY.max), distancesZ.max)
 
         return !(distanceMin > distanceMax || distanceMax < 0)
     }

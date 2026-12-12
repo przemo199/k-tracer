@@ -22,15 +22,15 @@ value class Intersection(val distance: Double, val shape: Shape) : Comparable<In
         for (intersection in intersections) {
             val isThis = intersection == this
             if (isThis) {
-                refractiveIndex1 = getRefrctiveIndexFromContainers(containers)
+                refractiveIndex1 = getRefractiveIndexFromContainers(containers)
             }
 
-            if (!containers.remove(intersection.shape)) {
+            if (!removeByIdentity(containers, intersection.shape)) {
                 containers += intersection.shape
             }
 
             if (isThis) {
-                refractiveIndex2 = getRefrctiveIndexFromContainers(containers)
+                refractiveIndex2 = getRefractiveIndexFromContainers(containers)
                 break
             }
         }
@@ -48,7 +48,17 @@ value class Intersection(val distance: Double, val shape: Shape) : Comparable<In
         )
     }
 
-    private fun getRefrctiveIndexFromContainers(containers: List<Shape>): Double {
+    private fun removeByIdentity(containers: MutableList<Shape>, shape: Shape): Boolean {
+        for (i in 0 until containers.size) {
+            if (containers[i] === shape) {
+                containers.removeAt(i)
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun getRefractiveIndexFromContainers(containers: List<Shape>): Double {
         return if (containers.isEmpty()) Material.DEFAULT_REFRACTIVE_INDEX else containers.last().material.refractiveIndex
     }
 
@@ -59,8 +69,10 @@ value class Intersection(val distance: Double, val shape: Shape) : Comparable<In
     override fun equals(other: Any?): Boolean {
         return other is Intersection &&
                 distance coarseEquals other.distance &&
-                shape == other.shape
+                shape === other.shape
     }
+
+    override fun hashCode(): Int = 31 * distance.hashCode() + System.identityHashCode(shape)
 
     override fun toString(): String = "Intersection(distance=$distance, shape=$shape)"
 

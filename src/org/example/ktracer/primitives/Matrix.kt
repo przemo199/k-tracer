@@ -5,8 +5,12 @@ import org.example.ktracer.coarseEquals
 /**
  * 4x4 matrix
  */
-data class Matrix(private val elements: DoubleArray) : Iterable<Double> {
+class Matrix(private val elements: DoubleArray) : Iterable<Double> {
+    @Volatile
     private var inverseCache: Matrix? = null
+
+    @Volatile
+    private var transposeCache: Matrix? = null
 
     constructor(elements: Collection<Double>) : this(elements.toDoubleArray())
 
@@ -17,15 +21,20 @@ data class Matrix(private val elements: DoubleArray) : Iterable<Double> {
     })
 
     fun transpose(): Matrix {
-        val result = Matrix(elements.copyOf())
-        for (row in SIDE_LENGTH_RANGE) {
-            for (column in row until SIDE_LENGTH) {
-                result[row, column] = result[column, row].also {
-                    result[column, row] = result[row, column]
-                }
-            }
+        transposeCache?.let {
+            return it
         }
-        return result
+
+        val transposed = Matrix(
+            doubleArrayOf(
+                elements[0], elements[4], elements[8], elements[12],
+                elements[1], elements[5], elements[9], elements[13],
+                elements[2], elements[6], elements[10], elements[14],
+                elements[3], elements[7], elements[11], elements[15],
+            ),
+        )
+        transposeCache = transposed
+        return transposed
     }
 
     fun determinant(): Double {
@@ -52,11 +61,14 @@ data class Matrix(private val elements: DoubleArray) : Iterable<Double> {
                 (d * ((e * ((j * o) - (k * n))) - (f * ((i * o) - (k * m))) + (g * ((i * n) - (j * m)))))
     }
 
-    fun invertible(): Boolean = determinant() != 0.0
+    fun isInvertible(): Boolean {
+        val determinant = determinant()
+        return determinant != 0.0 && determinant.isFinite()
+    }
 
     fun isIdentity(): Boolean = SIDE_LENGTH_RANGE.all { rowIndex ->
         SIDE_LENGTH_RANGE.all { columnIndex ->
-            this[rowIndex, columnIndex] coarseEquals if (rowIndex == columnIndex) 0.0 else 1.0
+            this[rowIndex, columnIndex] coarseEquals if (rowIndex == columnIndex) 1.0 else 0.0
         }
     }
 
@@ -129,11 +141,11 @@ data class Matrix(private val elements: DoubleArray) : Iterable<Double> {
 
     operator fun get(row: Int, col: Int): Double = elements[rowColToIndex(row, col)]
 
-    operator fun set(row: Int, col: Int, value: Double) {
+    internal operator fun set(row: Int, col: Int, value: Double) {
         elements[rowColToIndex(row, col)] = value
     }
 
-    operator fun set(row: Int, col: Int, value: Number) {
+    internal operator fun set(row: Int, col: Int, value: Number) {
         elements[rowColToIndex(row, col)] = value.toDouble()
     }
 
@@ -150,23 +162,21 @@ data class Matrix(private val elements: DoubleArray) : Iterable<Double> {
         return result
     }
 
-    operator fun times(other: Point): Point = Point { rowIndex ->
-        other.withIndex().fold(0.0) { accumulator, (colIndex, value) ->
-            accumulator + (this[rowIndex, colIndex] * value)
-        }
-    }
+    operator fun times(other: Point): Point = Point(
+        elements[0] * other.x + elements[1] * other.y + elements[2] * other.z + elements[3],
+        elements[4] * other.x + elements[5] * other.y + elements[6] * other.z + elements[7],
+        elements[8] * other.x + elements[9] * other.y + elements[10] * other.z + elements[11],
+    )
 
-    operator fun times(other: Vector): Vector = Vector { rowIndex ->
-        other.withIndex().fold(0.0) { accumulator, (colIndex, value) ->
-            accumulator + (this[rowIndex, colIndex] * value)
-        }
-    }
+    operator fun times(other: Vector): Vector = Vector(
+        elements[0] * other.x + elements[1] * other.y + elements[2] * other.z,
+        elements[4] * other.x + elements[5] * other.y + elements[6] * other.z,
+        elements[8] * other.x + elements[9] * other.y + elements[10] * other.z,
+    )
 
-    operator fun unaryMinus(): Matrix = identity().apply {
-        elements.forEachIndexed { index, value ->
-            elements[index] = -value
-        }
-    }
+    operator fun unaryMinus(): Matrix = Matrix(DoubleArray(elements.size) { -elements[it] })
+
+    fun copy(): Matrix = Matrix(elements)
 
     override fun iterator(): DoubleIterator = elements.iterator()
 

@@ -18,9 +18,9 @@ value class Color(val red: Double = 0.0, val green: Double = 0.0, val blue: Doub
         return Color(red * other.red, green * other.green, blue * other.blue)
     }
 
-    operator fun times(other: Number): Color = map(other.toDouble()::times)
+    operator fun times(other: Double): Color = map(other::times)
 
-    operator fun div(other: Number): Color = other.toDouble().let { map { that -> that / it } }
+    operator fun div(other: Double): Color = map { it / other }
 
     inline fun map(fn: (Double) -> Double): Color = Color(fn(red), fn(green), fn(blue))
 

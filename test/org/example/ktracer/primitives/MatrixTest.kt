@@ -2,7 +2,10 @@ package org.example.ktracer.primitives
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 class MatrixTest {
     @Test
@@ -203,5 +206,44 @@ class MatrixTest {
         )
         assertEquals(negatedMatrix, -matrix)
         assertEquals(Matrix.identity(), matrix)
+    }
+
+    @Test
+    fun `negate non-identity matrix`() {
+        val matrix = Transformations.translation(1, 2, 3)
+        val expected = Matrix(
+            listOf(
+                -1, 0, 0, -1,
+                0, -1, 0, -2,
+                0, 0, -1, -3,
+                0, 0, 0, -1,
+            ),
+        )
+        assertEquals(expected, -matrix)
+        assertEquals(Transformations.translation(1, 2, 3), matrix)
+    }
+
+    @Test
+    fun `identity matrix check`() {
+        assertTrue(Matrix.identity().isIdentity())
+        assertFalse(Transformations.translation(1, 0, 0).isIdentity())
+        assertFalse(Matrix.nullMatrix().isIdentity())
+    }
+
+    @Test
+    fun `invertibility check`() {
+        assertTrue(Transformations.translation(1, 2, 3).isInvertible())
+        assertFalse(Transformations.scaling(0, 1, 1).isInvertible())
+        assertFalse(Matrix(DoubleArray(Matrix.SIZE) { Double.NaN }).isInvertible())
+    }
+
+    @Test
+    fun `transpose caches its result without mutating original`() {
+        val matrix = Transformations.translation(1, 2, 3)
+        val first = matrix.transpose()
+        val second = matrix.transpose()
+        assertSame(first, second)
+        assertEquals(1.0, matrix[0, 3])
+        assertEquals(1.0, first[3, 0])
     }
 }

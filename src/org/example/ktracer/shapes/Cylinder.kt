@@ -63,21 +63,14 @@ open class Cylinder(
             val b = 2.0 * ((ray.origin.x * ray.direction.x) + (ray.origin.z * ray.direction.z))
             val c = ray.origin.x.squared() + ray.origin.z.squared() - 1.0
             solveQuadratic(a, b, c)?.let {
-                var distance1 = it.first
-                var distance2 = it.second
-
-                if (distance1 > distance2) {
-                    distance1 = distance2.also { distance2 = distance1 }
-                }
-
-                val y1 = ray.origin.y + ray.direction.y * distance1
+                val y1 = ray.origin.y + ray.direction.y * it.min
                 if (min < y1 && y1 < max) {
-                    intersections += Intersection(distance1, this)
+                    intersections += Intersection(it.min, this)
                 }
 
-                val y2 = ray.origin.y + ray.direction.y * distance2
+                val y2 = ray.origin.y + ray.direction.y * it.max
                 if (min < y2 && y2 < max) {
-                    intersections += Intersection(distance2, this)
+                    intersections += Intersection(it.max, this)
                 }
             }
         }

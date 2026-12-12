@@ -146,9 +146,11 @@ class MatrixBenchmark {
         return outMatrices
     }
 
+    /** The real computation, not the per-instance cache: see [UncachedMatrices]. */
     @Benchmark
-    fun transpose(): Array<Matrix?> {
-        for (i in 0 until BATCH) outMatrices[i] = matricesA[i].transpose()
+    fun transpose(uncached: UncachedMatrices): Array<Matrix?> {
+        val matrices = uncached.matrices
+        for (i in 0 until BATCH) outMatrices[i] = matrices[i]!!.transpose()
         return outMatrices
     }
 
@@ -168,9 +170,9 @@ class MatrixBenchmark {
 }
 
 /**
- * `Matrix.inverse()` caches its result on the instance, so after the first invocation [MatrixBenchmark.inverse] would
- * only time the cache lookup. Before every invocation (untimed) this hands out new instances: `copy()` shares the
- * element array but not the cache.
+ * `Matrix.inverse()` and `Matrix.transpose()` cache their results on the instance, so after the first invocation
+ * [MatrixBenchmark.inverse] and [MatrixBenchmark.transpose] would only time the cache lookup. Before every invocation
+ * (untimed) this hands out new instances: `copy()` shares the element array but not the caches.
  */
 @State(Scope.Thread)
 class UncachedMatrices {

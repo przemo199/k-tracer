@@ -1,10 +1,8 @@
 package org.example.ktracer.shapes
 
-import kotlin.math.absoluteValue
 import kotlin.math.max
 import kotlin.math.min
-import org.example.ktracer.EPSILON
-import org.example.ktracer.MAX
+import org.example.ktracer.checkAxis
 import org.example.ktracer.coarseEquals
 import org.example.ktracer.composites.Intersection
 import org.example.ktracer.composites.Intersections
@@ -29,12 +27,12 @@ class Cube(
     }
 
     override fun localIntersect(ray: Ray, intersections: Intersections) {
-        val [xDistanceMin, xDistanceMax] = checkAxis(ray.origin.x, ray.direction.x, AXIS_MIN, AXIS_MAX)
-        val [yDistanceMin, yDistanceMax] = checkAxis(ray.origin.y, ray.direction.y, AXIS_MIN, AXIS_MAX)
-        val [zDistanceMin, zDistanceMax] = checkAxis(ray.origin.z, ray.direction.z, AXIS_MIN, AXIS_MAX)
+        val distancesX = checkAxis(ray.origin.x, ray.direction.x, AXIS_MIN, AXIS_MAX)
+        val distancesY = checkAxis(ray.origin.y, ray.direction.y, AXIS_MIN, AXIS_MAX)
+        val distancesZ = checkAxis(ray.origin.z, ray.direction.z, AXIS_MIN, AXIS_MAX)
 
-        val distanceMin = max(max(xDistanceMin, yDistanceMin), zDistanceMin)
-        val distanceMax = min(min(xDistanceMax, yDistanceMax), zDistanceMax)
+        val distanceMin = max(max(distancesX.min, distancesY.min), distancesZ.min)
+        val distanceMax = min(min(distancesX.max, distancesY.max), distancesZ.max)
 
         if (distanceMin < distanceMax && distanceMax >= 0) {
             intersections += Intersection(distanceMin, this)
@@ -52,27 +50,5 @@ class Cube(
         private const val AXIS_MIN = -1.0
 
         private const val AXIS_MAX = 1.0
-
-        fun checkAxis(origin: Double, direction: Double, min: Double, max: Double): Pair<Double, Double> {
-            val distanceMinNumerator = min - origin
-            val distanceMaxNumerator = max - origin
-
-            var distanceMin: Double
-            var distanceMax: Double
-
-            if (direction.absoluteValue >= EPSILON) {
-                distanceMin = distanceMinNumerator / direction
-                distanceMax = distanceMaxNumerator / direction
-            } else {
-                distanceMin = distanceMinNumerator * MAX
-                distanceMax = distanceMaxNumerator * MAX
-            }
-
-            if (distanceMin > distanceMax) {
-                distanceMin = distanceMax.also { distanceMax = distanceMin }
-            }
-
-            return Pair(distanceMin, distanceMax)
-        }
     }
 }

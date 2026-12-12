@@ -47,20 +47,39 @@ abstract class Shape(
         return parent?.normalToWorld(worldNormal) ?: worldNormal
     }
 
-    open operator fun contains(other: Shape): Boolean = this == other
+    /** Identity check: CSG operand lookup and group membership must tell distinct alike shapes apart. */
+    open operator fun contains(other: Shape): Boolean = this === other
 
     override fun parentSpaceBounds(): BoundingBox = boundingBox().transform(transformation)
 
     abstract fun localNormalAt(point: Point): Vector
 
     override fun equals(other: Any?): Boolean {
-        return other is Shape &&
+        return this === other ||
+                other is Shape &&
                 material == other.material &&
                 transformation == other.transformation &&
-                parent == other.parent
+                hasSamePlacement(other)
     }
 
-    override fun hashCode(): Int = Objects.hash(material, transformation, parent)
+    /**
+     * Whether both shapes sit under parents with the same transformations, level by level. Only the transformations:
+     * comparing the parents themselves would compare their children and recurse back to this shape.
+     */
+    private fun hasSamePlacement(other: Shape): Boolean {
+        var ancestor = parent
+        var otherAncestor = other.parent
+        while (ancestor !== otherAncestor) {
+            if (ancestor == null || otherAncestor == null) return false
+            if (ancestor.transformation != otherAncestor.transformation) return false
+            ancestor = ancestor.parent
+            otherAncestor = otherAncestor.parent
+        }
+        return true
+    }
+
+    // Omits parent to avoid recursing into Group/CSG children; equal shapes still produce equal hashes.
+    override fun hashCode(): Int = Objects.hash(material, transformation)
 
     abstract override fun toString(): String
 }

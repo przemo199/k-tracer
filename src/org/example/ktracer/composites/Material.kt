@@ -23,9 +23,9 @@ value class Material(
     val colorProvider: ColorProvider? = null,
 ) {
     val isReflective get() = reflectiveness > 0.0
-    val isUnreflective get() = reflectiveness == 0.0
     val isTransparent get() = transparency > 0.0
-    val isOpaque get() = transparency == 0.0
+    val isUnreflective get() = !isReflective
+    val isOpaque get() = !isTransparent
 
     fun copy(
         color: Color = this.color,
@@ -102,7 +102,9 @@ value class Material(
                 shininess coarseEquals other.shininess &&
                 reflectiveness coarseEquals other.reflectiveness &&
                 refractiveIndex coarseEquals other.refractiveIndex &&
-                transparency coarseEquals other.transparency
+                transparency coarseEquals other.transparency &&
+                castsShadow == other.castsShadow &&
+                colorProvider == other.colorProvider
     }
 
     override fun hashCode(): Int {
@@ -114,7 +116,9 @@ value class Material(
             shininess,
             reflectiveness,
             refractiveIndex,
-            transparency
+            transparency,
+            castsShadow,
+            colorProvider
         )
     }
 
@@ -127,7 +131,8 @@ value class Material(
                 "reflectiveness=$reflectiveness, " +
                 "refractiveIndex=$refractiveIndex, " +
                 "transparency=$transparency, " +
-                "castsShadow=$castsShadow)"
+                "castsShadow=$castsShadow, " +
+                "colorProvider=$colorProvider)"
     }
 
     companion {

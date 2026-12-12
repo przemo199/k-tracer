@@ -12,11 +12,11 @@ It is a CLI: it reads a YAML scene and writes a PNG.
 ktracer [-r SERIAL|PARALLEL] <scene.yaml> <output.png>
 ```
 
-Built with **Kotlin Toolchain** (JetBrains' `kotlin` CLI, formerly called *Amper*), **not Gradle**. Two modules: the app `k-tracer` (the project root) and `benchmarks/` (JMH microbenchmarks, see [Performance](#performance)). No runtime services, no network access at runtime. About 5k lines of code, with roughly 290 unit tests.
+Built with **Kotlin Toolchain** (JetBrains' `kotlin` CLI, formerly called *Amper*), **not Gradle**. Two modules: the app `k-tracer` (the project root) and `benchmarks/` (JMH microbenchmarks, see [Performance](#performance)). No runtime services, no network access at runtime. About 5k lines of code, with about 450 unit tests.
 
 ## Commands
 
-Always use the project wrapper. In bash, Git Bash or CI use `./kotlin`; on Windows PowerShell or cmd use `.\kotlin.bat`. The wrapper pins the toolchain version (0.13.0) and downloads it, a JRE and the build JDK on first use.
+Always use the project wrapper. In bash, Git Bash or CI use `./kotlin`; on Windows PowerShell or cmd use `.\kotlin.bat`. The wrapper pins the toolchain version (0.14.1) and downloads it and its runtime on first use; because the project targets early-access JDK 28, a local JDK 28 build must be installed and exposed via `JAVA_HOME`.
 
 | Task | Command |
 | --- | --- |
@@ -24,7 +24,7 @@ Always use the project wrapper. In bash, Git Bash or CI use `./kotlin`; on Windo
 | Run one test class (wildcards allowed) | `./kotlin test -m k-tracer --include-classes 'org.example.ktracer.shapes.SphereTest'` (test filters need `-m`) |
 | Run one test method | `./kotlin test -m k-tracer --include-test 'org.example.ktracer.shapes.SphereTest.sphere normal'` |
 | Compile (main and test) | `./kotlin build` |
-| Render a scene | `./kotlin run -m k-tracer -- scenes/cover.yaml out/cover.png` (`-m` is required: there are two application modules) |
+| Render a scene | `./kotlin run -m k-tracer --jvm-args=--enable-preview -- scenes/cover.yaml out/cover.png` (`-m` is required: there are two application modules) |
 | Benchmarks (~2.5 min) | `cmd //c "scripts\bench.cmd"`; see [Performance](#performance) |
 | Executable JAR | `./kotlin package`, which writes `build/tasks/_k-tracer_executableJarJvm/k-tracer-jvm-executable.jar` |
 | Effective configuration | `./kotlin show settings` / `./kotlin show dependencies` |
@@ -53,10 +53,11 @@ Do **not** overwrite `rendered_images/*.png` unless you were asked to regenerate
 
 This project deliberately runs on bleeding-edge tooling. Some of the syntax postdates many models' training data. **Do not "fix" it back to older forms.**
 
-- **Kotlin `2.5.0-Beta2`** (`settings.kotlin.version`) and **JDK 26** (`settings.jvm.jdk.version`, auto-provisioned). Kotlin Toolchain refuses JDK 27 with Kotlin 2.5.0 (Beta2 and RC support JDK up to 26), so don't raise it until a Kotlin version that supports 27 is pinned.
+- **Kotlin `2.5.0`** (`settings.kotlin.version`) and **JDK 28** (`settings.jvm.jdk.version`, supplied via `JAVA_HOME` because the toolchain cannot auto-download early-access JDKs).
 - Experimental compiler flags in `common.module-template.yaml` (`settings.kotlin.freeCompilerArgs`). Every module needs them, including modules that only *use* these features:
   - `-Xcompanion-blocks-and-extensions`: companions are written as `companion { ... }`, **not** `companion object { ... }`. Every file in the project uses this form. Follow it.
   - `-Xfull-value-classes`: multi-field `value class` declarations, such as `Color` and `Coordinates`, are valid here.
+  - `-Xvalhalla-value-classes` and `-Xjvm-enable-preview`: compiles value classes as JDK 28 preview Valhalla value classes. Tests get `--enable-preview` from `settings.jvm.test.freeJvmArgs` in `common.module-template.yaml`; `kotlin run` needs `--jvm-args=--enable-preview` (already wired into `scripts/bench.cmd` and `BenchmarkLauncher.kt`).
 - Do not bump Kotlin, the toolchain (the version pinned in the `kotlin` and `kotlin.bat` wrappers), the JDK or dependency versions, or add or remove compiler flags, unless the task asks for it.
 - CI (`.github/workflows/ci.yaml`) runs `./kotlin test` (`kotlin.bat` on Windows) on Windows, Linux and macOS, plus a benchmark smoke run on Linux (`-f 0 -wi 0 -i 1 -r 1ms`: it checks the JMH harness and each benchmark's setup, not timings). Changes that only touch `*.md`, `rendered_images/` or `.claude/` don't trigger CI. When a run fails, the JUnit reports (and the renders of failing golden-image tests) are uploaded as the `test-reports-<OS>` artifact. Validate workflow edits with [actionlint](https://github.com/rhysd/actionlint).
 
@@ -67,11 +68,11 @@ All code is under `src/org/example/ktracer/` (Kotlin Toolchain default layout: `
 | Package | Role |
 | --- | --- |
 | `KTracer.kt` | CLI entry point (Clikt). `main` → `SceneLoader` → `Camera.render` → `Canvas.saveAsPng`. |
-| `globals.kt` | `EPSILON`, `coarseEquals`, `squared()`, `solveQuadratic`. |
+| `globals.kt` | `EPSILON`, `coarseEquals`, `squared()`, `solveQuadratic` (`Solutions`), `checkAxis` (`Distances`). |
 | `primitives/` | `Tuple` → `Point` (w=1) and `Vector` (w=0). Also `Color`, `Matrix` (4×4; `Transformation` is a typealias), `Transformations` (factory for `translation`, `scaling`, `rotationX/Y/Z`, `shearing`, `viewTransform`, …), `Light`, `Coordinates` (u,v). |
 | `composites/` | `Ray`, `Intersection`, `Intersections` (a reusable buffer), `ComputedHit` (precomputed shading data), `Material` (Phong), `World` (shading, shadows, reflection, refraction), `Camera` (rays and serial/parallel render), `Canvas` (pixels and PNG output through scrimage). |
 | `shapes/` | `Shape` base class plus `Sphere`, `Plane`, `Cube`, `Cylinder`, `Cone`, `Triangle`, `Group`, `ConstructiveSolidGeometry`, `BoundingBox`. |
-| `colorproviders/` | `ColorProvider` interface (`colorAtShape`; `toPatternSpace` goes through the shape's and its groups' transformations, then the provider's). `patterns/`: solid 3D patterns (stripe, gradient, ring, checker, and `ComplexPattern` for nested ones). `mappings/`: point → `(u, v)` (`PlanarMapping`, `SphericalMapping`, `CylindricalMapping`), and `CubeFace`. `textures/`: 2D `UvPattern`s (`UvCheckers`, `UvAlignCheck`, `UvImage`), painted on by a `TextureMap` (one UV pattern plus a mapping) or a `CubeMap` (one UV pattern per face). All are immutable data classes, so they compare by value. |
+| `colorproviders/` | `ColorProvider` interface (`colorAtShape`; `toPatternSpace` goes through the shape's and its groups' transformations, then the provider's). `patterns/`: solid 3D patterns (stripe, gradient, ring, checker, and `ComplexPattern` for nested ones). `mappings/`: point → `(u, v)` (`PlanarMapping`, `SphericalMapping`, `CylindricalMapping`), and `CubeFace`. `textures/`: 2D `UvPattern`s (`UvCheckers`, `UvAlignCheck`, `UvImage`), painted on by a `TextureMap` (one UV pattern plus a mapping) or a `CubeMap` (one UV pattern per face). All are immutable value classes, so they compare by value. |
 | `scene/` | YAML scene files, in two stages. `SceneFormat.kt` is the typed model of the file (kotlinx.serialization with [kotaml](https://github.com/Heapy/kotaml)); `SceneResolver` resolves named definitions and builds the `World` and `Camera`; `SceneLoader` ties them together and reports problems as `SceneException`. |
 
 ### Render pipeline
@@ -82,9 +83,10 @@ All code is under `src/org/example/ktracer/` (Kotlin Toolchain default layout: `
 
 - **Floating-point equality.** Tuples compare through `coarseEquals` with `EPSILON`. In tests, `assertEquals` on `Point`, `Vector` and `Matrix` relies on this tolerant `equals`. Do not compare raw doubles from geometry with `==`.
 - **Object space.** A shape implements `localIntersect` and `localNormalAt` in *object space*. `Shape.normalAt` and `Ray.intersect` handle the world ↔ object transforms, including `parent` chains for `Group` and CSG.
-- **Matrices are effectively immutable.** `Matrix.inverse()` is cached on the instance. Never mutate a matrix's elements after construction. Build a new transform instead.
+- **Matrices are effectively immutable.** `Matrix.inverse()` and `Matrix.transpose()` are cached on the instance. Never mutate a matrix's elements after construction. Build a new transform instead.
 - **Transform order.** `A * B` applies `B` first. For example, `translation(...) * scaling(...)` scales, then translates.
 - **`Intersections` is a reused scratch buffer.** It is passed down the call stack and is per-thread in parallel rendering (`ThreadLocal`). `World.collectIntersections` clears it. Do not keep references to it across calls, and do not share one between threads.
+- **Shape equality vs identity.** `Shape` and its subclasses compare by value (`equals`/`hashCode`, checking parent placement transforms without recursing into parents), while rendering internals (`Shape.contains`, `Intersection.equals`, and refraction container tracking in `Intersection.prepareComputations`) compare shapes by identity (`===`) for speed and to distinguish identical-looking shapes.
 - **Hot path.** Intersection and shading code runs billions of times per render. Avoid allocations, lambdas that capture state, `Sequence`s and boxing in `localIntersect`, `localNormalAt` and `World` shading unless you have measured the cost (see [Performance](#performance)).
 - **Scene format coverage.** Scenes can contain `camera`, `light`, `plane`, `sphere`, `cube`, `cone`, `cylinder`, the patterns `stripes`, `gradient`, `rings`, `checkers`, and texture maps (`type: map` with `mapping: planar|spherical|cylindrical|cube` and `uv_pattern` of `type: checkers|align_check|image`; see `scenes/textures.yaml`). Image paths are relative to the scene file. Groups, triangles and CSG exist in code but are **not** yet in the YAML format. The format matches ray-tracer-challenge's, so scenes work in both projects.
 - **Scene format rules.** A `define` is a material (a mapping), a transform (a list of steps) or a color (three numbers), told apart by its value, not its name. Only materials can `extend`. Transform steps apply in list order, whether inline or named. Unknown keys, undefined names, non-invertible transforms and a missing camera are errors that report `file:line:column`. Keep it that way: never ignore input silently.
@@ -108,11 +110,11 @@ All code is under `src/org/example/ktracer/` (Kotlin Toolchain default layout: `
 
 **Add a shape:** subclass `Shape` in `shapes/`, then:
 
-1. Implement `localIntersect` (push `Intersection`s into the passed buffer), `localNormalAt`, `boundingBox()`, `equals`, `hashCode` and `toString`.
+1. Implement `localIntersect` (push `Intersection`s into the passed buffer), `localNormalAt`, `boundingBox()`, `equals` (with `this === other` fast-path), `hashCode` (if adding fields) and `toString`.
 2. Add `XxxTest` covering hits, misses, tangents, normals and the bounding box.
 3. Optionally add it to the scene format: a `ShapeKind` entry in `SceneFormat.kt` and a branch in `SceneResolver.shape`.
 
-**Add a pattern:** write a `data class` that extends `Pattern` (a 3D pattern; `override val transformation` in its constructor) or implements `UvPattern` (2D, for texture maps), add a test, then add a `@SerialName`d subclass of `PatternDef` or `UvPatternDef` in `SceneFormat.kt` and a branch in `SceneResolver.pattern` or `SceneResolver.uvPattern`.
+**Add a pattern:** write a `value class` that extends `Pattern` (a 3D pattern; `override val transformation` in its constructor) or implements `UvPattern` (2D, for texture maps), add a test, then add a `@SerialName`d subclass of `PatternDef` or `UvPatternDef` in `SceneFormat.kt` and a branch in `SceneResolver.pattern` or `SceneResolver.uvPattern`.
 
 **Add a scene key:** add a property to the matching `@Serializable` class in `SceneFormat.kt` (`@SerialName` for kebab-case keys; make it nullable or give it a default if it is optional), use it in `SceneResolver`, and add a case to `SceneLoaderTest`.
 
@@ -155,7 +157,7 @@ How it works, and the rules for adding a benchmark:
   - Add `@OperationsPerInvocation(BATCH)` and loop over batched inputs.
 - **Defeat dead-code elimination.** Write results into a preallocated output array and return it, or pass them to a `Blackhole`. Never discard a result.
 - **Shape and color provider benchmarks pollute their call sites in `@Setup`.** Shape benchmarks call `polluteShapeCallSites()`, which sends every shape type through `Ray.intersect` and `Shape.normalAt`; `ColorProviderBenchmark` sends every provider through `colorAtShape`. Otherwise each JMH fork would only ever see one type, and the JIT would inline calls that stay virtual in a real scene.
-- **Watch for caches.** `Matrix.inverse()` caches its result, so `MatrixBenchmark.inverse` gets fresh, uncached instances before each invocation from the `UncachedMatrices` state. Look for similar caches before benchmarking anything else.
+- **Watch for caches.** `Matrix.inverse()` and `Matrix.transpose()` cache their results, so `MatrixBenchmark.inverse` and `MatrixBenchmark.transpose` get fresh, uncached instances before each invocation from the `UncachedMatrices` state. Look for similar caches before benchmarking anything else.
 
 ### Whole-render comparisons
 
@@ -163,7 +165,7 @@ Microbenchmarks miss interactions such as memory traffic and megamorphic calls. 
 
 1. For each variant, run `./kotlin package` and copy `build/tasks/_k-tracer_executableJarJvm/k-tracer-jvm-executable.jar` to `out/<variant>.jar`.
 2. Make a copy of a scene with the camera lowered to about 960×640.
-3. Alternate `java -jar out/<variant>.jar -r SERIAL <scene copy> out/<variant>.png` at least 7 times per variant, and compare the medians of the printed `Rendered image in …` times. Differences under about 3% are noise. Use the JDK 26 that the toolchain provisioned, under `%LOCALAPPDATA%\JetBrains\Kotlin\extract.cache\*OpenJDK26U*\jdk-26*\bin\java`.
+3. Alternate `java --enable-preview -jar out/<variant>.jar -r SERIAL <scene copy> out/<variant>.png` at least 7 times per variant, and compare the medians of the printed `Rendered image in …` times. Differences under about 3% are noise. Use the local JDK 28 (`$JAVA_HOME/bin/java`).
 4. Check that the PNGs are byte-identical (`cmp`), unless the image is meant to change.
 
 ## Working rules for agents

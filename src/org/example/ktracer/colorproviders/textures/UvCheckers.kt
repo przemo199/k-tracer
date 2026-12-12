@@ -5,7 +5,7 @@ import org.example.ktracer.primitives.Color
 import org.example.ktracer.primitives.Coordinates
 
 /** Checkers in texture space: [width] × [height] squares across the `0..1` range of `u` and `v`. */
-data class UvCheckers(val width: Int, val height: Int, val colorA: Color, val colorB: Color) : UvPattern {
+value class UvCheckers(val width: Int, val height: Int, val colorA: Color, val colorB: Color) : UvPattern {
     init {
         require(width > 0 && height > 0) { "checkers need a positive width and height" }
     }

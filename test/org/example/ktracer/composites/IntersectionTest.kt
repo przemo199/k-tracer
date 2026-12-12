@@ -125,4 +125,21 @@ class IntersectionTest {
         assertTrue(computedHit.underPoint.z > (EPSILON / 2.0))
         assertTrue(computedHit.underPoint.z > computedHit.point.z)
     }
+
+    @Test
+    fun `refraction tracks distinct shapes built identically`() {
+        val first = Sphere(material = Material.GLASS)
+        val second = Sphere(material = Material.GLASS)
+        assertEquals(first, second)
+        val intersections = Intersections(
+            Intersection(1.0, first),
+            Intersection(2.0, second),
+            Intersection(3.0, first),
+            Intersection(4.0, second),
+        )
+        val ray = Ray(Point(0, 0, -5), Vector.FORWARD)
+        val hit = intersections[2].prepareComputations(ray, intersections)
+        assertEquals(1.5, hit.refractiveIndex1)
+        assertEquals(1.5, hit.refractiveIndex2)
+    }
 }

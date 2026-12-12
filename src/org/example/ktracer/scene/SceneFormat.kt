@@ -366,6 +366,3 @@ private fun numbers(node: YamlNode, count: Int, form: String, from: Int = 0): Li
         (item as? YamlScalar)?.toDouble() ?: throw YamlException("Expected a number in $form.", item.path)
     }
 }
-
-/** Unlike [org.example.ktracer.primitives.Matrix.invertible], also rejects the NaN matrices that degenerate inputs produce. */
-fun Transformation.isInvertible(): Boolean = determinant().let { it != 0.0 && it.isFinite() }

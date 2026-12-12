@@ -44,7 +44,7 @@ class PointTest {
             Point(-0, 0, 0) to Point.ORIGIN,
             Point(1, -2, 3) to Point(-1, 2, -3),
             Point(4, -4, 3) to Point(-4, 4, -3),
-        ).forEach { (original, negated) ->
+        ).forEach { [original, negated] ->
             assertEquals(negated, -original)
         }
     }
@@ -52,7 +52,7 @@ class PointTest {
     @Test
     fun `multiply point`() {
         val point = Point(1, -2, 3)
-        assertEquals(Point(4, -8, 12), point * 4)
+        assertEquals(Point(4, -8, 12), point * 4.0)
         assertEquals(Point(3.5, -7, 10.5), point * 3.5)
         assertEquals(Point(0.5, -1, 1.5), point * 0.5)
     }
@@ -62,6 +62,6 @@ class PointTest {
         val point = Point(1, -2, 3)
         assertEquals(Point(4, -8, 12), point / 0.25)
         assertEquals(Point(3.5, -7, 10.5), point / 0.28571428571)
-        assertEquals(Point(0.5, -1, 1.5), point / 2)
+        assertEquals(Point(0.5, -1, 1.5), point / 2.0)
     }
 }

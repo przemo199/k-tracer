@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.MethodSource
 import java.util.stream.Stream
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class ConstructiveSolidGeometryTest {
@@ -24,6 +25,8 @@ class ConstructiveSolidGeometryTest {
         assertEquals(ConstructiveSolidGeometry.Operand.UNION, csg.operand)
         assertEquals(sphere, csg.left)
         assertEquals(cube, csg.right)
+        assertEquals(csg, sphere.parent)
+        assertEquals(csg, cube.parent)
     }
 
     @ParameterizedTest
@@ -83,6 +86,64 @@ class ConstructiveSolidGeometryTest {
         assertEquals(sphere1, intersections[0].shape)
         assertEquals(6.5, intersections[1].distance)
         assertEquals(sphere2, intersections[1].shape)
+    }
+
+    @Test
+    fun `csgs built alike are equal and hash without recursion`() {
+        val first = ConstructiveSolidGeometry(ConstructiveSolidGeometry.Operand.UNION, Sphere(), Cube())
+        val second = ConstructiveSolidGeometry(ConstructiveSolidGeometry.Operand.UNION, Sphere(), Cube())
+        val differentOperand = ConstructiveSolidGeometry(ConstructiveSolidGeometry.Operand.DIFFERENCE, Sphere(), Cube())
+        assertEquals(first, second)
+        assertEquals(first.hashCode(), second.hashCode())
+        assertNotEquals(first, differentOperand)
+    }
+
+    @Test
+    fun `filtering intersections distinguishes identical shapes by identity`() {
+        val left = Sphere()
+        val right = Sphere()
+        val csg = ConstructiveSolidGeometry(ConstructiveSolidGeometry.Operand.DIFFERENCE, left, right)
+        assertEquals(left, right)
+        val intersections = Intersections(
+            Intersection(0, left),
+            Intersection(1, right),
+            Intersection(2, left),
+            Intersection(3, right),
+        )
+        val result = csg.filterIntersections(intersections)
+        assertEquals(2, result.size)
+        assertEquals(intersections[0], result[0])
+        assertEquals(intersections[1], result[1])
+    }
+
+    @Test
+    fun `normal on child of transformed csg accounts for csg transform`() {
+        val sphere = Sphere()
+        ConstructiveSolidGeometry(
+            ConstructiveSolidGeometry.Operand.UNION,
+            sphere,
+            Cube(),
+            transformation = translation(5, 0, 0),
+        )
+        assertEquals(Vector.UP, sphere.normalAt(Point(5, 1, 0)))
+    }
+
+    @Test
+    fun `filtering intersections when csg operand is a group`() {
+        val sphere = Sphere()
+        val group = Group().apply { add(sphere) }
+        val cube = Cube()
+        val csg = ConstructiveSolidGeometry(ConstructiveSolidGeometry.Operand.UNION, group, cube)
+        val intersections = Intersections(
+            Intersection(0, sphere),
+            Intersection(1, cube),
+            Intersection(2, sphere),
+            Intersection(3, cube),
+        )
+        val result = csg.filterIntersections(intersections)
+        assertEquals(2, result.size)
+        assertEquals(intersections[0], result[0])
+        assertEquals(intersections[3], result[1])
     }
 
     companion {

@@ -1,14 +1,15 @@
 package org.example.ktracer.composites
 
+import kotlin.math.sqrt
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import org.example.ktracer.colorproviders.patterns.StripePattern
 import org.example.ktracer.primitives.Color
 import org.example.ktracer.primitives.Light
 import org.example.ktracer.primitives.Point
 import org.example.ktracer.primitives.Vector
 import org.example.ktracer.shapes.Sphere
-import kotlin.math.sqrt
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotEquals
 
 class MaterialTest {
     @Test
@@ -31,6 +32,11 @@ class MaterialTest {
         assertEquals(material1, material2)
         material2 = material2.copy(diffuse = 0.7)
         assertNotEquals(material1, material2)
+        assertNotEquals(material1, material1.copy(castsShadow = false))
+        val striped = material1.copy(colorProvider = StripePattern(Color.WHITE, Color.BLACK))
+        assertNotEquals(material1, striped)
+        assertEquals(striped, material1.copy(colorProvider = StripePattern(Color.WHITE, Color.BLACK)))
+        assertEquals(striped.hashCode(), material1.copy(colorProvider = StripePattern(Color.WHITE, Color.BLACK)).hashCode())
     }
 
     @Test

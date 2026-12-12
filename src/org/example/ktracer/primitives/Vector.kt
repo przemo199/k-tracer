@@ -8,7 +8,10 @@ value class Vector(override val x: Double = 0.0, override val y: Double = 0.0, o
     override val w get() = 0.0
     val magnitude: Double get() = sqrt(x.squared() + y.squared() + z.squared())
 
-    fun normalized(): Vector = map { it / magnitude }
+    fun normalized(): Vector {
+        val magnitude = magnitude
+        return map { it / magnitude }
+    }
 
     fun reflect(normal: Vector): Vector = this - (normal * 2.0 * (this dot normal))
 
@@ -16,9 +19,9 @@ value class Vector(override val x: Double = 0.0, override val y: Double = 0.0, o
 
     operator fun minus(other: Vector): Vector = Vector(x - other.x, y - other.y, z - other.z)
 
-    operator fun times(other: Number): Vector = map(other.toDouble()::times)
+    operator fun times(other: Double): Vector = map(other::times)
 
-    operator fun div(other: Number): Vector = other.toDouble().let { map { that -> that / it } }
+    operator fun div(other: Double): Vector = map { it / other }
 
     operator fun unaryMinus(): Vector = map(Double::unaryMinus)
 

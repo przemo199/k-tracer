@@ -2,7 +2,7 @@
 # benchmarks are always compiled the same way.
 settings:
   kotlin:
-    version: 2.5.0-RC2
+    version: 2.5.0
     # Needed by every module that *uses* these features too, not only the one that declares them.
     freeCompilerArgs:
       - -Xfull-value-classes
@@ -12,3 +12,6 @@ settings:
   jvm:
     jdk:
       version: 28
+    test:
+      freeJvmArgs:
+        - --enable-preview

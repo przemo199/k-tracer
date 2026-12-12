@@ -2,6 +2,7 @@ package org.example.ktracer
 
 import com.github.ajalt.clikt.core.CliktCommand
 import com.github.ajalt.clikt.core.CliktError
+import com.github.ajalt.clikt.core.Context
 import com.github.ajalt.clikt.core.main
 import com.github.ajalt.clikt.parameters.arguments.argument
 import com.github.ajalt.clikt.parameters.options.default
@@ -13,12 +14,16 @@ import kotlin.time.measureTimedValue
 import org.example.ktracer.scene.SceneException
 import org.example.ktracer.scene.SceneLoader
 
-class KTracer : CliktCommand(name = "Render a scene to an image") {
+class KTracer : CliktCommand(name = "ktracer") {
     override val printHelpOnEmptyArgs: Boolean = true
 
-    val scenePath by argument()
-    val imageOutputPath by argument()
-    val renderingMode by option("--rendering-mode", "-r").enum<RenderingMode>().default(RenderingMode.PARALLEL)
+    override fun help(context: Context): String = "Render a scene to an image"
+
+    val scenePath by argument(help = "YAML scene file to render")
+    val imageOutputPath by argument(help = "Where to write the rendered PNG image")
+    val renderingMode by option("--rendering-mode", "-r", help = "Rendering mode [default: PARALLEL]")
+        .enum<RenderingMode>()
+        .default(RenderingMode.PARALLEL)
 
     override fun run() {
         val (world, camera) = try {
