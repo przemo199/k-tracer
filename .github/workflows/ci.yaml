@@ -35,9 +35,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # The wrapper and the toolchain keep everything they download (their own JRE, the build JDK, Maven
-      # dependencies) in one per-OS directory; only the one for the runner's OS exists.
-      - name: Cache Kotlin Toolchain, JDK and dependencies
+      # Kotlin Toolchain cannot auto-download early-access JDKs, so provide JDK 28 via JAVA_HOME.
+      - name: Set up JDK 28
+        uses: actions/setup-java@v6
+        with:
+          distribution: oracle-openjdk
+          java-version: 28-ea
+          cache-jdk: true
+
+      # The wrapper and the toolchain keep everything they download (their own JRE, Maven dependencies)
+      # in one per-OS directory; only the one for the runner's OS exists.
+      - name: Cache Kotlin Toolchain and dependencies
         uses: actions/cache@v6
         with:
           path: |
@@ -62,7 +70,7 @@ jobs:
       # once, in-process. Timings on shared runners are meaningless, so none are compared.
       - name: Benchmark smoke run
         if: runner.os == 'Linux'
-        run: ./kotlin run -m benchmarks -- -f 0 -wi 0 -i 1 -r 1ms
+        run: ./kotlin run -m benchmarks --jvm-args=--enable-preview -- -f 0 -wi 0 -i 1 -r 1ms
 
       - name: Upload test reports
         if: failure()

@@ -16,7 +16,7 @@ Built with **Kotlin Toolchain** (JetBrains' `kotlin` CLI, formerly called *Amper
 
 ## Commands
 
-Always use the project wrapper. In bash, Git Bash or CI use `./kotlin`; on Windows PowerShell or cmd use `.\kotlin.bat`. The wrapper pins the toolchain version (0.14.1) and downloads it and its runtime on first use; because the project targets early-access JDK 28, a local JDK 28 build must be installed and exposed via `JAVA_HOME`.
+Always use the project wrapper. In bash, Git Bash or CI use `./kotlin`; on Windows PowerShell or cmd use `.\kotlin.bat`. The wrapper pins the toolchain version (0.15.0) and downloads it and its runtime on first use; because the project targets early-access JDK 28, a local JDK 28 build must be installed and exposed via `JAVA_HOME`.
 
 | Task | Command |
 | --- | --- |
